@@ -1500,15 +1500,19 @@ function solveInstance(text) {
     solved = solver.solve(LINE_CAP, ROOT_PROBE_BUDGET, NODE_PROBE_BUDGET);
     if (!solved) solved = greedySolve(W, H, rows, cols, GREEDY_ATTEMPTS);
   } else {
-    // Medium and large tiers: belief propagation first. Its rounded grid
-    // either solves the puzzle outright or leaves a few broken lines; the
-    // ladder finisher then clamps parts of the believed region as givens
-    // for the exact solver. For the largest, sparsest puzzles where both
+    // Medium and large tiers: belief propagation first (300 rounds for the
+    // largest tier, 100 elsewhere — see the note at the bpRun call below).
+    // Its rounded grid either solves the puzzle outright or leaves a few
+    // broken lines; the ladder finisher then clamps parts of the believed
+    // region as givens for the exact solver. For the largest, sparsest puzzles where both
     // fail, simulated annealing over row placements (min-Hamming column
     // cost, belief-weighted start) is the hard-case engine, followed by an
     // exact repair around its best grid and a small guided search.
     const solver = makeSolver(W, H, rows, cols);
-    const bp = bpRun(W, H, rows, cols, 100, 0.6, null, null);
+    // Largest tier (>2500 cells) gets 300 BP rounds: on sparse tier-4 draws
+    // BP can settle into a wrong basin by round 100, and the extra rounds
+    // let the best-round snapshot catch a better basin.
+    const bp = bpRun(W, H, rows, cols, W * H > 2500 ? 300 : 100, 0.6, null, null);
     if (bp.bad === 0) {
       solved = bpGrid(bp, W, H);
     } else {
